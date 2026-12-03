@@ -18,6 +18,11 @@
     <p class="sub">Bouclez un morceau directement dans le navigateur. Votre fichier ne quitte pas votre ordinateur.</p>
   </header>
 
+  <nav class="tabs" role="tablist" aria-label="Mode">
+    <button id="tabLoop" class="tab" role="tab" aria-selected="true" type="button">🔁 Boucler <small>rapide</small></button>
+    <button id="tabSplit" class="tab" role="tab" aria-selected="false" type="button">✂️ Séparer <small>IA</small></button>
+  </nav>
+
   <label id="drop" class="drop" for="file">
     <strong>Déposez un fichier audio ici</strong>
     <span>ou cliquez pour choisir (WAV conseillé, MP3, OGG, FLAC, M4A selon le navigateur)</span>
@@ -31,6 +36,36 @@
       <span id="fileInfo" class="muted"></span>
       <button id="changeFile" class="link" type="button">Changer de fichier</button>
     </div>
+
+    <section id="splitPanel" class="split" hidden>
+      <h2>✂️ Séparer en stems</h2>
+      <p class="muted">Intelligence artificielle (Demucs v4) exécutée dans votre navigateur : voix, batterie, basse et « autre ». Ensuite, bouclez directement le mix de votre choix.</p>
+      <div class="row">
+        <button id="splitRun" class="primary" type="button">✂️ Séparer</button>
+        <button id="splitCancel" class="ghost" type="button" hidden>Annuler</button>
+        <label class="inline" title="Si le calcul sur GPU échoue ou donne un résultat étrange">
+          <input type="checkbox" id="splitCpu"> Forcer le processeur (plus lent)
+        </label>
+        <span id="modelStatus" class="muted"></span>
+      </div>
+      <progress id="splitProgress" max="1" value="0" hidden></progress>
+      <p id="splitLabel" class="muted" hidden></p>
+      <p id="splitWarn" class="warn" hidden></p>
+
+      <div id="mixer" hidden>
+        <div class="row presets">
+          <span class="muted">Mix :</span>
+          <button type="button" class="ghost" data-preset="all">Tout</button>
+          <button type="button" class="ghost" data-preset="novocals">Sans voix</button>
+          <button type="button" class="ghost" data-preset="vocals">Voix seule</button>
+          <button type="button" class="ghost" data-preset="nodrums">Sans batterie</button>
+          <span class="spacer"></span>
+          <button id="dropStems" type="button" class="link">Libérer la mémoire</button>
+        </div>
+        <div id="stemRows" class="stems"></div>
+        <p class="hint">Le mix choisi ici est celui qui est écouté, détecté et exporté dans la partie boucle ci-dessous.</p>
+      </div>
+    </section>
 
     <canvas id="wave" aria-label="Forme d'onde"></canvas>
     <p class="hint">Molette : zoom · Maj + molette ou glisser : défilement · glissez les poignées orange pour régler la boucle · clic : position de lecture</p>

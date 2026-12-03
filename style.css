@@ -45,6 +45,27 @@ output { display: inline-block; width: 56px; text-align: right; color: var(--mut
 .with-btn { display: flex; gap: 6px; }
 .with-btn button { white-space: nowrap; }
 
+.tabs { display: flex; gap: 6px; margin: 0 0 16px; border-bottom: 1px solid var(--border); }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 16px; color: var(--muted); font-weight: 600; }
+.tab small { font-weight: 400; opacity: .75; margin-left: 4px; }
+.tab:hover { color: var(--text); border-color: transparent; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+
+.split { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 4px 16px 14px; margin: 0 0 14px; }
+.split h2 { font-size: 17px; margin: 12px 0 2px; }
+.warn { color: #ffb454; }
+.presets { margin-top: 12px; }
+.stems { display: grid; gap: 6px; margin-top: 6px; }
+.stem { display: grid; grid-template-columns: 150px 1fr auto auto 120px; gap: 10px; align-items: center;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.stem.off { opacity: .45; }
+.stem .name { font-size: 13.5px; font-weight: 600; }
+.stem canvas.mini { height: 34px; width: 100%; border: 0; border-radius: 4px; background: transparent; cursor: default; }
+.stem button { padding: 3px 9px; font-size: 12.5px; min-width: 30px; }
+.stem button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.stem input[type=range] { width: 100%; }
+@media (max-width: 720px) { .stem { grid-template-columns: 1fr auto auto; } .stem canvas.mini, .stem input[type=range] { grid-column: 1 / -1; } }
+
 .detect { margin: 14px 0 6px; }
 label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--muted); }
 label.inline input { width: 64px; }
