@@ -454,9 +454,15 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
   const buttons = document.querySelectorAll('button[data-bg]');
   const sync = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bg === document.documentElement.dataset.bg)));
   // « Traits 2 » : formes tirées au hasard, générées à la demande ; un nouveau clic en donne de nouvelles
+  // couleur des traits : au hasard (vide) ou choisie, mémorisée
+  const ringPick = $('ringColor'), ringAuto = $('ringAuto');
+  const ringColor = () => { try { return localStorage.getItem('ringColor') || ''; } catch { return ''; } };
+  if (ringColor()) ringPick.value = ringColor();
+  ringPick.addEventListener('input', () => { try { localStorage.setItem('ringColor', ringPick.value); } catch {} rings(true); });
+  ringAuto.addEventListener('click', () => { try { localStorage.removeItem('ringColor'); } catch {} rings(true); });
   const rings = (fresh) => {
     const host = document.querySelector('#bg .rings');
-    if (document.documentElement.dataset.bg === 'rings' && (fresh || !host.firstChild)) import('./rings.js').then((m) => m.buildRings(host)).catch(() => {});
+    if (document.documentElement.dataset.bg === 'rings' && (fresh || !host.firstChild)) import('./rings.js').then((m) => m.buildRings(host, ringColor())).catch(() => {});
   };
   for (const b of buttons) b.addEventListener('click', () => {
     const again = document.documentElement.dataset.bg === b.dataset.bg;
@@ -486,7 +492,11 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
   try { pick.value = localStorage.getItem('plainColor') || pick.value; } catch {}
   applyColor(pick.value);
   pick.addEventListener('input', () => { applyColor(pick.value); try { localStorage.setItem('plainColor', pick.value); } catch {} });
-  const showPick = () => { pick.hidden = document.documentElement.dataset.bg !== 'plain'; };
+  const showPick = () => {
+    const bg = document.documentElement.dataset.bg;
+    pick.hidden = bg !== 'plain';
+    ringPick.hidden = ringAuto.hidden = bg !== 'rings';
+  };
   for (const b of buttons) b.addEventListener('click', showPick);
   showPick();
 }

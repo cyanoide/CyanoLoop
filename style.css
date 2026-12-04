@@ -46,10 +46,10 @@ html[data-bg="lines"] #bg i { opacity: .45; }
 #bg .rings svg { position: absolute; overflow: visible; will-change: transform; animation: spin linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 html[data-bg="rings"] #bg .rings { display: block; }
-html[data-bg="rings"] #bg i { opacity: .35; }
+html[data-bg="rings"] #bg i { display: none; }
 html[data-bg="plain"] #bg i, html[data-bg="plain"] #bg b { display: none; }
 html[data-bg="plain"] #bg { background: radial-gradient(120% 80% at 50% -10%, var(--plain-hi, #141830), var(--plain, #0d1020) 60%, var(--plain-lo, var(--bg))); }
-#plainColor { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 9999px; background: none; cursor: pointer; }
+#plainColor, #ringColor { width: 34px; height: 26px; padding: 0; border: 1px solid var(--border); border-radius: 9999px; background: none; cursor: pointer; }
 body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 @media (prefers-reduced-motion: reduce) { #bg i, #bg b, #bg .rings svg { animation: none; } }

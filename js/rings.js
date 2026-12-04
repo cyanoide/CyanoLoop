@@ -1,5 +1,5 @@
 // Fond « Traits 2 » : un seul motif géant d'anneaux concentriques aux contours organiques (comme des courbes de niveau),
-// aux couleurs néon tirées au hasard à chaque génération. Dessiné une fois en SVG ; seule la rotation très lente est animée (par le GPU).
+// d'une seule couleur néon (au hasard à chaque génération, ou celle choisie). Dessiné une fois en SVG ; seule la rotation très lente est animée (par le GPU).
 const NS = 'http://www.w3.org/2000/svg';
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -16,10 +16,10 @@ function ringPath(R, harmonics, drift, cx, cy, steps = 120) {
   return d + 'Z';
 }
 
-const NEON = ['#ff2bd6', '#00f0ff', '#b6ff00', '#ff3d81', '#ffe600', '#7c3aff', '#00ffa3'];
+const NEON = ['#ff2bd6', '#00f0ff', '#b6ff00', '#ff3d81', '#ffe600', '#7c3aff', '#00ffa3', '#ff7a00'];
 
 /** Une seule famille, géante : on ne voit que quelques arcs, comme si on était dans une des parties d'un immense motif. */
-function family() {
+function family(color) {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 1000 1000');
   svg.setAttribute('aria-hidden', 'true');
@@ -30,12 +30,7 @@ function family() {
   svg.style.cssText = `width:${size}vmax;height:${size}vmax;left:calc(${cx.toFixed(0)}% - ${(size / 2).toFixed(0)}vmax);top:calc(${cy.toFixed(0)}% - ${(size / 2).toFixed(0)}vmax);` +
     `animation-duration:${rand(420, 700).toFixed(0)}s;animation-direction:${Math.random() < 0.5 ? 'reverse' : 'normal'};`;
 
-  const defs = document.createElementNS(NS, 'defs');
-  const grad = document.createElementNS(NS, 'linearGradient');
-  grad.setAttribute('id', 'rg'); grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0'); grad.setAttribute('x2', '1'); grad.setAttribute('y2', '1');
-  const pick = [...NEON].sort(() => Math.random() - 0.5).slice(0, 3);
-  pick.forEach((c, k) => { const st = document.createElementNS(NS, 'stop'); st.setAttribute('offset', k / 2); st.setAttribute('stop-color', c); grad.append(st); });
-  defs.append(grad); svg.append(defs);
+  const stroke = color || NEON[Math.floor(Math.random() * NEON.length)]; // un seul néon pour tout le motif
 
   const harmonics = [2, 3, 4, 5].slice(0, Math.floor(rand(3, 4.99))).map((n) => ({ n, amp: rand(0.04, 0.12) / (n * 0.55), phase: rand(0, 6.283) }));
   const rings = Math.floor(rand(34, 46)), gap = rand(8.5, 11.5), start = rand(20, 60);
@@ -45,7 +40,7 @@ function family() {
     const op = (0.95 - 0.55 * (i / rings)).toFixed(2); // les anneaux s'estompent doucement vers l'extérieur
     for (const [w, o] of [[5, 0.16], [1.5, 1]]) { // un trait large et pâle sous le trait fin : lueur néon sans filtre coûteux
       const p = document.createElementNS(NS, 'path');
-      p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'url(#rg)');
+      p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', stroke);
       p.setAttribute('stroke-width', w); p.setAttribute('vector-effect', 'non-scaling-stroke');
       p.setAttribute('opacity', (op * o).toFixed(2));
       svg.append(p);
@@ -54,8 +49,8 @@ function family() {
   return svg;
 }
 
-/** (Re)génère le fond : un seul motif géant, tiré au hasard. Appeler à nouveau donne une nouvelle forme et de nouvelles couleurs. */
-export function buildRings(host = document.querySelector('#bg .rings')) {
+/** (Re)génère le fond : un seul motif géant, tiré au hasard. Appeler à nouveau donne une nouvelle forme et une nouvelle couleur (sauf si elle est choisie). */
+export function buildRings(host = document.querySelector('#bg .rings'), color = '') {
   if (!host) return;
-  host.replaceChildren(family());
+  host.replaceChildren(family(color));
 }
