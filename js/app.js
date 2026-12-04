@@ -169,6 +169,19 @@ function stop() {
   els.playLoop.textContent = '↻ Boucle';
   els.playJunction.textContent = '⇄ Jonction';
   if (state.buffer) wave.setPlayhead(null);
+  pulse?.stop();
+}
+
+// Nœud commun avant la sortie : un analyseur, qui fait vibrer légèrement le fond au rythme de la musique (js/pulse.js).
+let analyser = null, pulse = null;
+function sink(ctx) {
+  if (!analyser) {
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.55;
+    analyser.connect(ctx.destination);
+  }
+  return analyser;
 }
 
 function play(mode) {
@@ -191,7 +204,7 @@ function play(mode) {
     src.buffer = l.buffer;
     const g = ctx.createGain();
     g.gain.value = l.gain;
-    src.connect(g).connect(ctx.destination);
+    src.connect(g).connect(sink(ctx));
     if (looping) { src.loop = true; src.loopStart = state.start; src.loopEnd = state.end; }
     src.start(when, offset);
     srcs.push(src); gains[l.id] = g;
@@ -202,6 +215,8 @@ function play(mode) {
   btn.classList.add('active');
   btn.textContent = '■︎ Stop';
   requestAnimationFrame(tick);
+  if (pulse) pulse.start();
+  else import('./pulse.js').then((m) => { pulse = m.createPulse(analyser); if (playing) pulse.start(); }).catch(() => {});
 }
 
 function tick() {
@@ -428,20 +443,27 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
     if (box.checked) window.addEventListener('load', () => set(true));
   }
 
-  // Garde-fou : si la page est trop lente, on fige le fond (et on coupe la réfraction) plutôt que de ramer.
+  // Garde-fou : si la page est lente de façon durable (calcul graphique, pas un travail ponctuel de l'appli comme le décodage
+  // d'un fichier), on fige le fond et on coupe la réfraction plutôt que de ramer. Les mesures pendant lesquelles le thread
+  // principal a été occupé (tâche longue) sont écartées.
+  let busy = 0;
+  try { new PerformanceObserver((l) => { busy += l.getEntries().length; }).observe({ type: 'longtask', buffered: false }); } catch {}
   const measure = () => new Promise((res) => {
-    let f = 0; const t0 = performance.now();
-    const tick = () => { f++; const dt = performance.now() - t0; if (dt < 1500) requestAnimationFrame(tick); else res(f / (dt / 1000)); };
+    let f = 0; const t0 = performance.now(); busy = 0;
+    const tick = () => { f++; const dt = performance.now() - t0; if (dt < 1500) requestAnimationFrame(tick); else res({ fps: f / (dt / 1000), busy }); };
     requestAnimationFrame(tick);
   });
   window.addEventListener('load', async () => {
-    await new Promise((r) => setTimeout(r, 2500));
-    let low = 0;
-    for (let i = 0; i < 3 && low < 2; i++) {
+    await new Promise((r) => setTimeout(r, 4000));
+    let low = 0, valid = 0;
+    for (let i = 0; i < 6 && valid < 3 && low < 3; i++) {
       if (document.hidden) { await new Promise((r) => setTimeout(r, 1500)); continue; }
-      if (await measure() < 24) low++;
+      const m = await measure();
+      if (m.busy > 0) continue; // fenêtre faussée par un travail de l'appli
+      valid++;
+      if (m.fps < 24) low++;
     }
-    if (low >= 2) {
+    if (low >= 3) {
       document.documentElement.classList.add('slow');
       box.checked = false; set(false);
       $('slowNote').hidden = false;
@@ -449,34 +471,12 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
   });
 }
 
-// Choix du fond (halos / traits / uni), mémorisé. L'attribut est posé tôt par un petit script dans index.html.
+// Choix du fond (traits / traits 2 / halos / uni), mémorisé. L'attribut est posé tôt par un petit script dans index.html.
 {
+  const root = document.documentElement;
   const buttons = document.querySelectorAll('button[data-bg]');
-  const sync = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bg === document.documentElement.dataset.bg)));
-  // « Traits 2 » : formes tirées au hasard, générées à la demande ; un nouveau clic en donne de nouvelles
-  // couleur des traits : au hasard (vide) ou choisie, mémorisée
-  const ringPick = $('ringColor'), ringAuto = $('ringAuto');
-  const ringColor = () => { try { return localStorage.getItem('ringColor') || ''; } catch { return ''; } };
-  if (ringColor()) ringPick.value = ringColor();
-  ringPick.addEventListener('input', () => { try { localStorage.setItem('ringColor', ringPick.value); } catch {} rings(true); });
-  ringAuto.addEventListener('click', () => { try { localStorage.removeItem('ringColor'); } catch {} rings(true); });
-  const rings = (fresh) => {
-    const host = document.querySelector('#bg .rings');
-    if (document.documentElement.dataset.bg === 'rings' && (fresh || !host.firstChild)) import('./rings.js').then((m) => m.buildRings(host, ringColor())).catch(() => {});
-  };
-  for (const b of buttons) b.addEventListener('click', () => {
-    const again = document.documentElement.dataset.bg === b.dataset.bg;
-    document.documentElement.dataset.bg = b.dataset.bg;
-    try { localStorage.setItem('bg', b.dataset.bg); } catch {}
-    sync();
-    rings(again);
-  });
-  sync();
-  rings(false);
-
-  // Fond « Uni » : couleur au choix. On la ramène à une luminosité sombre pour que le texte reste lisible quoi qu'on choisisse.
-  const pick = $('plainColor');
-  const hsl = (hex) => {
+  const sync = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bg === root.dataset.bg)));
+  const hsl = (hex) => { // [teinte 0-360, saturation 0-1, luminosité 0-1]
     const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
     const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
@@ -484,19 +484,45 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
     if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
     return [((h * 60) + 360) % 360, sat, l];
   };
-  const applyColor = (hex) => {
-    const [h, sat] = hsl(hex), root = document.documentElement.style;
+
+  // Couleur des traits (Traits et Traits 2) : au hasard à chaque visite (vide) ou choisie, mémorisée.
+  const ringPick = $('ringColor'), ringAuto = $('ringAuto');
+  const saved = () => { try { return localStorage.getItem('ringColor') || ''; } catch { return ''; } };
+  if (saved()) ringPick.value = saved();
+  // Traits : dégradé de trois teintes voisines autour d'une teinte néon (au hasard ou celle choisie)
+  const applyLines = () => {
+    const h = saved() ? hsl(saved())[0] : Math.random() * 360;
+    const c = (d) => `hsl(${((h + d) % 360).toFixed(0)} 100% 62%)`;
+    root.style.setProperty('--la', c(0)); root.style.setProperty('--lb', c(50)); root.style.setProperty('--lc', c(110));
+  };
+  // Traits 2 : formes tirées au hasard, générées à la demande ; un nouveau clic en donne de nouvelles
+  const rings = (fresh) => {
+    const host = document.querySelector('#bg .rings');
+    if (root.dataset.bg === 'rings' && (fresh || !host.firstChild)) import('./rings.js').then((m) => m.buildRings(host, saved())).catch(() => {});
+  };
+  const showPickers = () => {
+    ringPick.hidden = ringAuto.hidden = root.dataset.bg !== 'lines' && root.dataset.bg !== 'rings';
+    $('plainColor').hidden = root.dataset.bg !== 'plain';
+  };
+  ringPick.addEventListener('input', () => { try { localStorage.setItem('ringColor', ringPick.value); } catch {} applyLines(); rings(true); });
+  ringAuto.addEventListener('click', () => { try { localStorage.removeItem('ringColor'); } catch {} applyLines(); rings(true); });
+  for (const b of buttons) b.addEventListener('click', () => {
+    const again = root.dataset.bg === b.dataset.bg;
+    root.dataset.bg = b.dataset.bg;
+    try { localStorage.setItem('bg', b.dataset.bg); } catch {}
+    sync(); showPickers(); rings(again);
+    if (again && b.dataset.bg === 'lines') applyLines(); // un nouveau clic sur Traits : nouvelle teinte
+  });
+  applyLines(); sync(); showPickers(); rings(false);
+
+  // Fond « Uni » : couleur au choix, ramenée à une luminosité sombre pour que le texte reste lisible.
+  const pick = $('plainColor');
+  const applyPlain = (hex) => {
+    const [h, sat] = hsl(hex);
     const c = (l) => `hsl(${h.toFixed(0)} ${(Math.min(1, sat) * 100).toFixed(0)}% ${(l * 100).toFixed(0)}%)`;
-    root.setProperty('--plain', c(0.2)); root.setProperty('--plain-hi', c(0.3)); root.setProperty('--plain-lo', c(0.08));
+    root.style.setProperty('--plain', c(0.2)); root.style.setProperty('--plain-hi', c(0.3)); root.style.setProperty('--plain-lo', c(0.08));
   };
   try { pick.value = localStorage.getItem('plainColor') || pick.value; } catch {}
-  applyColor(pick.value);
-  pick.addEventListener('input', () => { applyColor(pick.value); try { localStorage.setItem('plainColor', pick.value); } catch {} });
-  const showPick = () => {
-    const bg = document.documentElement.dataset.bg;
-    pick.hidden = bg !== 'plain';
-    ringPick.hidden = ringAuto.hidden = bg !== 'rings';
-  };
-  for (const b of buttons) b.addEventListener('click', showPick);
-  showPick();
+  applyPlain(pick.value);
+  pick.addEventListener('input', () => { applyPlain(pick.value); try { localStorage.setItem('plainColor', pick.value); } catch {} });
 }

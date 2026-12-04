@@ -31,13 +31,14 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 @keyframes d2 { to { transform: translate3d(-30vmax, 30vmax, 0) scale(.9); } }
 @keyframes d3 { to { transform: translate3d(32vmax, -24vmax, 0) scale(1.1); } }
 @keyframes d4 { to { transform: translate3d(-34vmax, -28vmax, 0) scale(1.2); } }
+#bg .pulse { position: absolute; inset: 0; }
 /* traits : un calque plus large que l'écran, masqué par des traits fins, qui glisse lentement */
 #bg b { position: absolute; inset: 0 -20vw; display: none; will-change: transform;
-  background: linear-gradient(115deg, rgba(94,231,255,.9), rgba(122,168,255,.9) 40%, rgba(167,139,250,.95) 65%, rgba(232,121,249,.9));
+  background: linear-gradient(115deg, var(--la, #5ee7ff), var(--lb, #a78bfa) 50%, var(--lc, #e879f9));
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 13px), radial-gradient(ellipse 45% 75% at 62% 28%, #000, transparent 72%);
   -webkit-mask-composite: source-in;
   mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 13px), radial-gradient(ellipse 45% 75% at 62% 28%, #000, transparent 72%);
-  mask-composite: intersect; opacity: .6; animation: slide 40s ease-in-out infinite alternate; }
+  mask-composite: intersect; opacity: .85; animation: slide 40s ease-in-out infinite alternate; }
 @keyframes slide { to { transform: translate3d(14vw, 0, 0); } }
 html[data-bg="lines"] #bg b { display: block; }
 html[data-bg="lines"] #bg i { opacity: .45; }

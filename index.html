@@ -10,10 +10,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>try { document.documentElement.dataset.bg = localStorage.getItem('bg') || 'halos'; } catch { document.documentElement.dataset.bg = 'halos'; }</script>
+<script>try { document.documentElement.dataset.bg = localStorage.getItem('bg') || 'lines'; } catch { document.documentElement.dataset.bg = 'lines'; }</script>
 </head>
 <body>
-<div id="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><div class="rings"></div></div>
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="pulse"><b></b><div class="rings"></div></div></div>
 <main>
   <header>
     <h1>♫ Looper Music</h1>
@@ -161,11 +161,11 @@
   <footer>
     <p class="muted">Astuce : pour une boucle parfaitement propre, partez d'un WAV et exportez en WAV. Les MP3 (source ou export) ajoutent un court silence d'encodage au début.</p>
     <p class="muted bgswitch" role="group" aria-label="Fond de la page">Fond :
-      <button type="button" class="ghost" data-bg="halos">Halos</button>
       <button type="button" class="ghost" data-bg="lines">Traits</button>
       <button type="button" class="ghost" data-bg="rings" title="Anneaux organiques tirés au hasard : cliquez à nouveau pour une nouvelle forme">Traits 2</button>
       <input type="color" id="ringColor" value="#ff2bd6" aria-label="Couleur des traits" title="Couleur des traits (néon)" hidden>
-      <button type="button" class="ghost" id="ringAuto" title="Couleur néon au hasard à chaque nouvelle forme" hidden>Aléa</button>
+      <button type="button" class="ghost" id="ringAuto" title="Couleur néon au hasard" hidden>Aléa</button>
+      <button type="button" class="ghost" data-bg="halos">Halos</button>
       <button type="button" class="ghost" data-bg="plain">Uni</button>
       <input type="color" id="plainColor" value="#2a1a6e" aria-label="Couleur du fond uni" title="Couleur du fond uni" hidden>
       <label class="inline" title="Déforme le fond derrière les grands panneaux. Joli, mais plus gourmand en calcul."><input type="checkbox" id="refract"> Réfraction du verre</label>
