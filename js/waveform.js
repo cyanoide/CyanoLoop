@@ -3,6 +3,7 @@ import { buildPeaks, formatTime } from './audio.js';
 const BLOCK = 256;
 const HANDLE_HIT = 9; // px CSS
 const MIN_VIEW = 0.005; // s
+const PAD = 14; // marge latérale en px CSS : les poignées de début/fin ne sont plus coupées par le bord
 
 /**
  * Forme d'onde sur canvas : zoom (molette), défilement (Maj+molette ou glisser),
@@ -67,8 +68,9 @@ export class Waveform {
     this.draw();
   }
 
-  xOf(t) { return ((t - this.v0) / (this.v1 - this.v0)) * this.canvas.clientWidth; }
-  tOf(x) { return this.v0 + (x / this.canvas.clientWidth) * (this.v1 - this.v0); }
+  usable() { return Math.max(1, this.canvas.clientWidth - 2 * PAD); }
+  xOf(t) { return PAD + ((t - this.v0) / (this.v1 - this.v0)) * this.usable(); }
+  tOf(x) { return this.v0 + ((x - PAD) / this.usable()) * (this.v1 - this.v0); }
 
   hit(x) {
     const ds = Math.abs(x - this.xOf(this.loop.start));
@@ -98,7 +100,7 @@ export class Waveform {
       if (d.target === 'start') this.onLoopChange(snap(Math.min(t, this.loop.end - gap)), this.loop.end);
       else this.onLoopChange(this.loop.start, snap(Math.max(t, this.loop.start + gap)));
     } else if (d.moved) {
-      const dt = ((x - d.x0) / this.canvas.clientWidth) * (this.v1 - this.v0);
+      const dt = ((x - d.x0) / this.usable()) * (this.v1 - this.v0);
       this.setView(d.v0 - dt, d.v0 - dt + (this.v1 - this.v0));
     }
   }
@@ -117,7 +119,7 @@ export class Waveform {
     e.preventDefault();
     const span = this.v1 - this.v0;
     if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-      const dt = ((e.deltaX || e.deltaY) / this.canvas.clientWidth) * span;
+      const dt = ((e.deltaX || e.deltaY) / this.usable()) * span;
       this.setView(this.v0 + dt, this.v1 + dt);
       return;
     }
@@ -140,28 +142,48 @@ export class Waveform {
     const dpr = this.dpr || 1;
     const css = getComputedStyle(this.canvas);
     const col = (n, f) => css.getPropertyValue(n).trim() || f;
-    g.clearRect(0, 0, W, H);
-    g.fillStyle = col('--wave-bg', '#111');
-    g.fillRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H); // le fond (verre) est fait par le CSS
     if (!this.channels) return;
 
-    const top = 22 * dpr, mid = top + (H - top) / 2, amp = ((H - top) / 2) * 0.95;
+    const top = 30 * dpr, bottom = H - 10 * dpr, mid = (top + bottom) / 2, amp = ((bottom - top) / 2) * 0.92;
     const vd = this.v1 - this.v0;
     const nch = this.channels.length;
     const { min: pmin, max: pmax } = this.peaks;
     const sr = this.sr, len = this.channels[0].length;
     const sx = this.loop.start, ex = this.loop.end;
+    const padD = Math.round(PAD * dpr), UW = W - 2 * padD;
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); g.fill(); };
 
-    // région de boucle
-    const xs = (this.xOf(sx)) * dpr, xe = (this.xOf(ex)) * dpr;
-    g.fillStyle = col('--loop-bg', 'rgba(80,160,255,.12)');
-    g.fillRect(xs, top, xe - xs, H - top);
+    // zone de boucle : bande lumineuse discrète
+    const xs = Math.max(padD, this.xOf(sx) * dpr), xe = Math.min(W - padD, this.xOf(ex) * dpr);
+    if (xe > xs) {
+      g.fillStyle = col('--loop-bg', 'rgba(255,255,255,.06)');
+      g.beginPath(); g.roundRect(xs, top - 8 * dpr, xe - xs, bottom - top + 16 * dpr, 10 * dpr); g.fill();
+    }
 
-    // ondes
-    for (let x = 0; x < W; x++) {
-      const ta = this.v0 + (x / W) * vd;
+    // règle : petits repères et heures, sans bandeau
+    g.font = `${11 * dpr}px system-ui, sans-serif`;
+    g.textBaseline = 'alphabetic';
+    const step = this.tickStep(vd);
+    for (let t = Math.ceil(this.v0 / step) * step; t < this.v1; t += step) {
+      const x = Math.round(this.xOf(t) * dpr) + 0.5;
+      g.strokeStyle = col('--tick-line', 'rgba(255,255,255,.06)'); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(x, top - 6 * dpr); g.lineTo(x, H); g.stroke();
+      g.fillStyle = col('--tick', 'rgba(255,255,255,.55)');
+      g.fillText(formatTime(t).replace(/\.?0+$/, ''), x + 4 * dpr, 15 * dpr);
+    }
+
+    // onde en barres arrondies, dégradé dans la boucle, grisée en dehors
+    const grad = g.createLinearGradient(padD, 0, W - padD, 0);
+    grad.addColorStop(0, col('--wave-a', '#5ee7ff'));
+    grad.addColorStop(1, col('--wave-b', '#a78bfa'));
+    const outCol = col('--wave-out', 'rgba(255,255,255,.2)');
+    const bw = Math.max(2, Math.round(3 * dpr)), gap = Math.max(1, Math.round(1.5 * dpr));
+    const minBar = Math.max(2, Math.round(2 * dpr));
+    for (let x = padD; x + bw <= W - padD; x += bw + gap) {
+      const ta = this.v0 + ((x - padD) / UW) * vd;
       const a = Math.max(0, Math.floor(ta * sr));
-      const b = Math.min(len, Math.max(a + 1, Math.floor((this.v0 + ((x + 1) / W) * vd) * sr)));
+      const b = Math.min(len, Math.max(a + 1, Math.floor((this.v0 + ((x + bw - padD) / UW) * vd) * sr)));
       if (a >= len) break;
       let lo = 1, hi = -1;
       if (b - a >= BLOCK * 2) {
@@ -174,38 +196,26 @@ export class Waveform {
         }
       }
       const inLoop = ta >= sx && ta <= ex;
-      g.fillStyle = inLoop ? col('--wave-in', '#5aa9ff') : col('--wave-out', '#4a5568');
-      const y0 = mid - hi * amp;
-      g.fillRect(x, y0, 1, Math.max(1, (hi - lo) * amp));
+      g.fillStyle = inLoop ? grad : outCol;
+      const h = Math.max(minBar, (hi - lo) * amp);
+      rr(x, mid - (hi * amp + (h - (hi - lo) * amp) / 2), bw, h, bw);
     }
 
-    // règle
-    g.font = `${11 * dpr}px system-ui, sans-serif`;
-    g.fillStyle = col('--tick', '#8b95a5');
-    g.strokeStyle = col('--tick-line', 'rgba(255,255,255,.08)');
-    g.lineWidth = 1;
-    const step = this.tickStep(vd);
-    for (let t = Math.ceil(this.v0 / step) * step; t < this.v1; t += step) {
-      const x = Math.round(this.xOf(t) * dpr) + 0.5;
-      g.beginPath(); g.moveTo(x, top - 4 * dpr); g.lineTo(x, H); g.stroke();
-      g.fillText(formatTime(t).replace(/\.?0+$/, ''), x + 3 * dpr, 12 * dpr);
-    }
-
-    // ligne zéro
-    g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
-
-    // poignées
+    // poignées : fins traits blancs avec une petite prise arrondie en haut
     const handle = (t, label, align) => {
       const x = Math.round(this.xOf(t) * dpr) + 0.5;
       if (x < -20 || x > W + 20) return;
-      g.strokeStyle = col('--handle', '#ffb454'); g.fillStyle = g.strokeStyle; g.lineWidth = 2 * dpr;
-      g.beginPath(); g.moveTo(x, top); g.lineTo(x, H); g.stroke();
-      g.beginPath();
-      const f = align === 'right' ? -1 : 1;
-      g.moveTo(x, top); g.lineTo(x + f * 12 * dpr, top); g.lineTo(x, top + 12 * dpr); g.closePath(); g.fill();
-      g.fillStyle = col('--handle', '#ffb454');
+      const hc = col('--handle', '#fff');
+      g.save();
+      g.shadowColor = 'rgba(255,255,255,.55)'; g.shadowBlur = 8 * dpr;
+      g.fillStyle = hc;
+      rr(x - 1 * dpr, top - 8 * dpr, 2 * dpr, bottom - top + 16 * dpr, dpr);
+      g.restore();
+      g.fillStyle = hc;
+      rr(x - 5 * dpr, top - 14 * dpr, 10 * dpr, 16 * dpr, 5 * dpr);
+      g.fillStyle = col('--tick', 'rgba(255,255,255,.7)');
       g.textAlign = align === 'right' ? 'right' : 'left';
-      g.fillText(label, x + f * 15 * dpr, top + 10 * dpr);
+      g.fillText(label, x + (align === 'right' ? -9 : 9) * dpr, top + 6 * dpr);
       g.textAlign = 'left';
     };
     handle(sx, 'début', 'left');
@@ -217,7 +227,7 @@ export class Waveform {
       const x = Math.round(this.xOf(t) * dpr) + 0.5;
       if (x < 0 || x > W) return;
       g.strokeStyle = color; g.lineWidth = w * dpr;
-      g.beginPath(); g.moveTo(x, top); g.lineTo(x, H); g.stroke();
+      g.beginPath(); g.moveTo(x, top - 6 * dpr); g.lineTo(x, H); g.stroke();
     };
     if (this.playhead == null) mark(this.seek, col('--seek', 'rgba(255,255,255,.45)'), 1);
     else mark(this.playhead, col('--playhead', '#fff'), 1.5);

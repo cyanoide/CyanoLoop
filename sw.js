@@ -22,7 +22,7 @@ const ASSETS = [
   'js/detect.worker.js',
   'js/mp3.js',
   'js/export.worker.js',
-  'js/vendor/lamejs.js',
+  'js/vendor/lamejs.js', 'js/vendor/liquid-glass.js', 'js/glass.js', 'js/legible.js',
   'js/split/mix.js',
   'js/split/models.js',
   'js/split/split-ui.js',

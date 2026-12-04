@@ -5,22 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Looper Music</title>
 <meta name="description" content="Créez des boucles audio directement dans votre navigateur. Vos fichiers ne quittent jamais votre machine.">
-<meta name="theme-color" content="#0f1218">
+<meta name="theme-color" content="#07080d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>try { document.documentElement.dataset.bg = localStorage.getItem('bg') || 'halos'; } catch { document.documentElement.dataset.bg = 'halos'; }</script>
 </head>
 <body>
 <main>
   <header>
-    <h1>🎵 Looper Music</h1>
+    <h1>♫ Looper Music</h1>
     <p class="sub">Bouclez un morceau directement dans le navigateur. Votre fichier ne quitte pas votre ordinateur.</p>
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Mode">
-    <button id="tabLoop" class="tab" role="tab" aria-selected="true" type="button">🔁 Boucler <small>rapide</small></button>
-    <button id="tabSplit" class="tab" role="tab" aria-selected="false" type="button">✂️ Séparer <small>IA</small></button>
+    <button id="tabLoop" class="tab" role="tab" aria-selected="true" type="button">↻ Boucler <small>rapide</small></button>
+    <button id="tabSplit" class="tab" role="tab" aria-selected="false" type="button">✂︎ Séparer <small>IA</small></button>
   </nav>
 
   <label id="drop" class="drop" for="file">
@@ -38,10 +39,10 @@
     </div>
 
     <section id="splitPanel" class="split" hidden>
-      <h2>✂️ Séparer en stems</h2>
+      <h2>✂︎ Séparer en stems</h2>
       <p class="muted">Intelligence artificielle (Demucs v4) exécutée dans votre navigateur : voix, batterie, basse et « autre ». Ensuite, bouclez directement le mix de votre choix.</p>
       <div class="row">
-        <button id="splitRun" class="primary" type="button">✂️ Séparer</button>
+        <button id="splitRun" class="primary" type="button">✂︎ Séparer</button>
         <button id="splitCancel" class="ghost" type="button" hidden>Annuler</button>
         <label class="inline" title="Si le calcul sur GPU échoue ou donne un résultat étrange">
           <input type="checkbox" id="splitCpu"> Forcer le processeur (plus lent)
@@ -68,12 +69,12 @@
     </section>
 
     <canvas id="wave" aria-label="Forme d'onde"></canvas>
-    <p class="hint">Molette : zoom · Maj + molette ou glisser : défilement · glissez les poignées orange pour régler la boucle · clic : position de lecture</p>
+    <p class="hint">Molette : zoom · Maj + molette ou glisser : défilement · glissez les poignées pour régler la boucle · clic : position de lecture</p>
 
     <div class="row">
-      <button id="playFull" type="button">▶ Morceau</button>
-      <button id="playLoop" type="button">🔁 Boucle</button>
-      <button id="playJunction" type="button">🎯 Jonction</button>
+      <button id="playFull" type="button">▶︎ Morceau</button>
+      <button id="playLoop" type="button">↻ Boucle</button>
+      <button id="playJunction" type="button">⇄ Jonction</button>
       <span class="spacer"></span>
       <button id="fitAll" type="button" class="ghost">Tout voir</button>
       <button id="fitLoop" type="button" class="ghost">Zoom boucle</button>
@@ -81,7 +82,7 @@
 
     <section class="detect">
       <div class="row">
-        <button id="detect" type="button" class="primary">🔍 Détecter les boucles</button>
+        <button id="detect" type="button" class="primary">⌕ Détecter les boucles</button>
         <label class="inline">Durée mini
           <input id="minLoop" type="number" min="1" max="120" step="1" value="4"> s
         </label>
@@ -143,7 +144,7 @@
           <option value="320">320 kbps</option>
         </select>
       </label>
-      <button id="generate" type="button" class="primary">🚀 Générer</button>
+      <button id="generate" type="button" class="primary">✦ Générer</button>
       <button id="cancelExport" type="button" class="ghost" hidden>Annuler</button>
     </div>
     <progress id="exportProgress" max="1" value="0" hidden></progress>
@@ -151,13 +152,18 @@
 
     <div id="result" hidden>
       <audio id="resultAudio" controls></audio>
-      <a id="download" class="button primary" download="musique_bouclee.wav">⬇ Télécharger</a>
+      <a id="download" class="button primary" download="musique_bouclee.wav">↓ Télécharger</a>
       <span id="resultInfo" class="muted"></span>
     </div>
   </section>
 
   <footer>
     <p class="muted">Astuce : pour une boucle parfaitement propre, partez d'un WAV et exportez en WAV. Les MP3 (source ou export) ajoutent un court silence d'encodage au début.</p>
+    <p class="muted bgswitch" role="group" aria-label="Fond de la page">Fond :
+      <button type="button" class="ghost" data-bg="halos">Halos</button>
+      <button type="button" class="ghost" data-bg="lines">Traits</button>
+      <button type="button" class="ghost" data-bg="plain">Uni</button>
+    </p>
     <p class="muted">Encodeur MP3 : <a href="https://lame.sourceforge.io/">LAME</a> via lamejs (LGPL). <span id="offline"></span></p>
   </footer>
 </main>

@@ -165,9 +165,9 @@ function stop() {
     playing = null;
   }
   for (const b of [els.playFull, els.playLoop, els.playJunction]) b.classList.remove('active');
-  els.playFull.textContent = '▶ Morceau';
-  els.playLoop.textContent = '🔁 Boucle';
-  els.playJunction.textContent = '🎯 Jonction';
+  els.playFull.textContent = '▶︎ Morceau';
+  els.playLoop.textContent = '↻ Boucle';
+  els.playJunction.textContent = '⇄ Jonction';
   if (state.buffer) wave.setPlayhead(null);
 }
 
@@ -200,7 +200,7 @@ function play(mode) {
   playing = { srcs, gains, t0: when, offset, looping, mode };
   const btn = { full: els.playFull, loop: els.playLoop, junction: els.playJunction }[mode];
   btn.classList.add('active');
-  btn.textContent = '■ Stop';
+  btn.textContent = '■︎ Stop';
   requestAnimationFrame(tick);
 }
 
@@ -240,14 +240,14 @@ function resetDetection() {
 
 function cancelDetection() {
   if (worker) { worker.terminate(); worker = null; }
-  det.btn.textContent = '🔍 Détecter les boucles';
+  det.btn.textContent = '⌕ Détecter les boucles';
   det.bar.hidden = true; det.label.hidden = true;
 }
 
 function startDetection() {
   det.list.hidden = true; det.none.hidden = true; det.tempo.textContent = '';
   det.bar.value = 0; det.bar.hidden = false; det.label.hidden = false; det.label.textContent = 'Démarrage…';
-  det.btn.textContent = '✖ Annuler';
+  det.btn.textContent = '✕ Annuler';
 
   // mono à pleine fréquence, transféré au Worker (copie unique)
   const chans = programChannels(); // l'original, ou le mix des stems dans l'onglet Séparer
@@ -281,7 +281,7 @@ function showCandidates({ candidates, bpm, bpmConfidence }) {
     li.innerHTML = `<span class="rank">${i + 1}</span>
       <span class="times">${formatTime(c.start)} → ${formatTime(c.end)}<small>${(c.end - c.start).toFixed(2)} s</small></span>
       <span class="meter"><span class="bar"><i style="width:${pct}%"></i></span><span class="pct">${pct} %</span></span>
-      <button type="button" class="ghost">▶ Écouter</button>`;
+      <button type="button" class="ghost">▶︎ Écouter</button>`;
     li.addEventListener('click', () => {
       for (const o of det.list.children) o.classList.remove('selected');
       li.classList.add('selected');
@@ -343,7 +343,7 @@ els.generate.addEventListener('click', () => {
     els.download.href = resultUrl;
     const tag = stemsActive() ? `_${split.mixLabel()}` : '';
     els.download.download = `${state.name.replace(/\.[^.]+$/, '')}${tag}_loop.${ext}`;
-    els.download.textContent = `⬇ Télécharger le ${ext.toUpperCase()}`;
+    els.download.textContent = `↓ Télécharger le ${ext.toUpperCase()}`;
     exp.info.textContent = `${(m.data.length / 1048576).toFixed(1)} Mo${format === 'mp3' ? ` · ${kbps} kbps · ${m.sampleRate} Hz` : ''}`;
     els.result.hidden = false;
   };
@@ -410,4 +410,22 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
     $('offline').textContent = '✓ Disponible hors ligne.';
   }).catch(() => {});
+}
+
+// Réfraction du verre (Chromium seulement) : chargée après le reste, l'appli marche sans.
+window.addEventListener('load', () => {
+  import('./legible.js').then((m) => m.initLegible()).catch(() => {});
+  import('./glass.js').then((m) => m.initGlass()).catch(() => {});
+});
+
+// Choix du fond (halos / traits / uni), mémorisé. L'attribut est posé tôt par un petit script dans index.html.
+{
+  const buttons = document.querySelectorAll('button[data-bg]');
+  const sync = () => buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.bg === document.documentElement.dataset.bg)));
+  for (const b of buttons) b.addEventListener('click', () => {
+    document.documentElement.dataset.bg = b.dataset.bg;
+    try { localStorage.setItem('bg', b.dataset.bg); } catch {}
+    sync();
+  });
+  sync();
 }
