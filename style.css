@@ -1,83 +1,64 @@
 :root {
   color-scheme: dark;
-  --bg: #07080d; --text: #f1f2f6; --muted: #a3abbd;
+  --bg: #07080d; --text: #f1f2f6; --muted: #b8c0d0;
   --accent: #7aa8ff; --danger: #ff8a8a; --warn: #ffbf6b;
   /* Liquid glass (adapté de stormaref/LiquidGlassSkill et liquidglass.dev, MIT) */
   --glass-tint-top: rgba(255,255,255,.075); --glass-tint-bottom: rgba(255,255,255,.03);
   --glass-border: rgba(255,255,255,.10);
   --rim-top: rgba(255,255,255,.40); --rim-hair: rgba(255,255,255,.08); --rim-bottom: rgba(255,255,255,.05);
   --glass-shadow: 0 18px 44px rgba(0,0,0,.45);
-  --panel: rgba(255,255,255,.05); --border: var(--glass-border); --field: rgba(0,0,0,.30);
+  --panel: rgba(8,10,20,.42); --border: var(--glass-border); --field: rgba(0,0,0,.30);
   /* timeline */
   --wave-a: #5ee7ff; --wave-b: #a78bfa; --wave-out: rgba(255,255,255,.20); --loop-bg: rgba(255,255,255,.06);
   --handle: #ffffff; --tick: rgba(255,255,255,.55); --tick-line: rgba(255,255,255,.06);
   --seek: rgba(255,255,255,.45); --playhead: #ffffff;
   /* fond : grands halos flous qui coulent lentement */
-  --orb-1: rgba(99,102,241,.55); --orb-2: rgba(34,211,238,.38); --orb-3: rgba(217,70,239,.40); --orb-4: rgba(59,130,246,.35);
+  --orb-1: rgba(99,102,241,.36); --orb-2: rgba(34,211,238,.25); --orb-3: rgba(217,70,239,.26); --orb-4: rgba(59,130,246,.23);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 
-/* Fond façon néo-banque : nuit profonde, halos colorés qui dérivent, grain fin */
-@property --veil { syntax: "<number>"; inherits: false; initial-value: 0; }
-@property --x1 { syntax: "<percentage>"; inherits: false; initial-value: 15%; }
-@property --y1 { syntax: "<percentage>"; inherits: false; initial-value: 10%; }
-@property --x2 { syntax: "<percentage>"; inherits: false; initial-value: 88%; }
-@property --y2 { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
-@property --x3 { syntax: "<percentage>"; inherits: false; initial-value: 30%; }
-@property --y3 { syntax: "<percentage>"; inherits: false; initial-value: 92%; }
-@property --x4 { syntax: "<percentage>"; inherits: false; initial-value: 80%; }
-@property --y4 { syntax: "<percentage>"; inherits: false; initial-value: 85%; }
-@property --r1 { syntax: "<length>"; inherits: false; initial-value: 520px; }
-@property --r2 { syntax: "<length>"; inherits: false; initial-value: 480px; }
-@property --r3 { syntax: "<length>"; inherits: false; initial-value: 560px; }
-@property --r4 { syntax: "<length>"; inherits: false; initial-value: 440px; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
-  background:
-    radial-gradient(circle at var(--x1) var(--y1), var(--orb-1), transparent var(--r1)),
-    radial-gradient(circle at var(--x2) var(--y2), var(--orb-2), transparent var(--r2)),
-    radial-gradient(circle at var(--x3) var(--y3), var(--orb-3), transparent var(--r3)),
-    radial-gradient(circle at var(--x4) var(--y4), var(--orb-4), transparent var(--r4));
-  animation: flow1 26s ease-in-out infinite alternate, flow2 34s ease-in-out infinite alternate,
-             flow3 30s ease-in-out infinite alternate, flow4 38s ease-in-out infinite alternate; }
-body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+/* Fond façon néo-banque. Tout ne bouge que par `transform` (animé par le GPU, sans repeindre la page) :
+   quatre grands halos flous qui dérivent, ou un calque de traits. Le grain est une image fixe. */
+#bg { position: fixed; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; contain: strict; }
+#bg i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; will-change: transform; }
+#bg i:nth-child(1) { left: -20vmax; top: -22vmax; background: radial-gradient(closest-side, var(--orb-1), transparent); animation: d1 38s ease-in-out infinite alternate; }
+#bg i:nth-child(2) { right: -24vmax; top: -10vmax; background: radial-gradient(closest-side, var(--orb-2), transparent); animation: d2 46s ease-in-out infinite alternate; }
+#bg i:nth-child(3) { left: -8vmax; bottom: -34vmax; background: radial-gradient(closest-side, var(--orb-3), transparent); animation: d3 42s ease-in-out infinite alternate; }
+#bg i:nth-child(4) { right: -18vmax; bottom: -30vmax; background: radial-gradient(closest-side, var(--orb-4), transparent); animation: d4 50s ease-in-out infinite alternate; }
+@keyframes d1 { to { transform: translate3d(34vmax, 26vmax, 0) scale(1.15); } }
+@keyframes d2 { to { transform: translate3d(-30vmax, 30vmax, 0) scale(.9); } }
+@keyframes d3 { to { transform: translate3d(32vmax, -24vmax, 0) scale(1.1); } }
+@keyframes d4 { to { transform: translate3d(-34vmax, -28vmax, 0) scale(1.2); } }
+/* traits : un calque plus large que l'écran, masqué par des traits fins, qui glisse lentement */
+#bg b { position: absolute; inset: 0 -20vw; display: none; will-change: transform;
+  background: linear-gradient(115deg, rgba(94,231,255,.9), rgba(122,168,255,.9) 40%, rgba(167,139,250,.95) 65%, rgba(232,121,249,.9));
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 13px), radial-gradient(ellipse 45% 75% at 62% 28%, #000, transparent 72%);
+  -webkit-mask-composite: source-in;
+  mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 13px), radial-gradient(ellipse 45% 75% at 62% 28%, #000, transparent 72%);
+  mask-composite: intersect; opacity: .6; animation: slide 40s ease-in-out infinite alternate; }
+@keyframes slide { to { transform: translate3d(14vw, 0, 0); } }
+html[data-bg="lines"] #bg b { display: block; }
+html[data-bg="lines"] #bg i { opacity: .45; }
+html[data-bg="plain"] #bg i, html[data-bg="plain"] #bg b { display: none; }
+html[data-bg="plain"] #bg { background: radial-gradient(120% 80% at 50% -10%, #141830, var(--bg) 60%); }
+body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-@keyframes flow1 { 0% { --x1: 15%; --y1: 10%; --r1: 520px; } 50% { --x1: 38%; --y1: 34%; --r1: 640px; } 100% { --x1: 8%; --y1: 58%; --r1: 500px; } }
-@keyframes flow2 { 0% { --x2: 88%; --y2: 30%; --r2: 480px; } 50% { --x2: 64%; --y2: 12%; --r2: 560px; } 100% { --x2: 92%; --y2: 66%; --r2: 440px; } }
-@keyframes flow3 { 0% { --x3: 30%; --y3: 92%; --r3: 560px; } 50% { --x3: 56%; --y3: 70%; --r3: 480px; } 100% { --x3: 18%; --y3: 80%; --r3: 620px; } }
-@keyframes flow4 { 0% { --x4: 80%; --y4: 85%; --r4: 440px; } 50% { --x4: 70%; --y4: 52%; --r4: 540px; } 100% { --x4: 96%; --y4: 96%; --r4: 460px; } }
-/* Fond « traits » : fines lignes verticales lumineuses, révélées par des masques qui coulent. Les lignes donnent au verre de quoi réfracter. */
-html::before { content: none; }
-html[data-bg="lines"]::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(115deg, rgba(94,231,255,.85), rgba(122,168,255,.85) 40%, rgba(167,139,250,.9) 65%, rgba(232,121,249,.85));
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 13px),
-    radial-gradient(ellipse 60% 70% at var(--x2) var(--y2), rgba(0,0,0,.95), transparent 72%),
-    radial-gradient(ellipse 55% 65% at var(--x1) var(--y1), rgba(0,0,0,.7), transparent 70%);
-  -webkit-mask-composite: source-in, source-over;
-  mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 13px),
-    radial-gradient(ellipse 60% 70% at var(--x2) var(--y2), rgba(0,0,0,.95), transparent 72%),
-    radial-gradient(ellipse 55% 65% at var(--x1) var(--y1), rgba(0,0,0,.7), transparent 70%);
-  mask-composite: intersect, add;
-  opacity: .65; animation: flow1 26s ease-in-out infinite alternate, flow2 34s ease-in-out infinite alternate; }
-html[data-bg="lines"] body::before { opacity: .45; }
-html[data-bg="plain"] body::before, html[data-bg="plain"] body::after { display: none; }
-html[data-bg="plain"] body { background: radial-gradient(120% 80% at 50% -10%, #141830, var(--bg) 60%); }
-@media (prefers-reduced-motion: reduce) { body::before, html[data-bg="lines"]::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #bg i, #bg b { animation: none; } }
+html.slow #bg i, html.slow #bg b { animation: none; }
 
 .bgswitch button { padding: 3px 12px; font-size: 12.5px; }
 .bgswitch button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
 
-/* surface en verre : réutilisée par tous les panneaux */
+/* surface en verre : teinte + liseré partout ; flou du fond seulement sur les grands panneaux (chaque flou est une couche GPU) */
 .drop, fieldset, .split, .stem, .candidates li, button, .button, .error {
-  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
-  background-image: linear-gradient(color-mix(in srgb, var(--bg) calc(var(--veil, 0) * 100%), transparent), color-mix(in srgb, var(--bg) calc(var(--veil, 0) * 100%), transparent)),
-                    linear-gradient(180deg, var(--glass-tint-top), var(--glass-tint-bottom));
-  transition: --veil .5s ease;
+  background-image: linear-gradient(180deg, var(--glass-tint-top), var(--glass-tint-bottom));
   box-shadow: inset 0 1px 0 var(--rim-top), inset 0 0 0 1px var(--rim-hair), inset 0 -1px 0 var(--rim-bottom); }
+.drop, fieldset, .split, #wave { -webkit-backdrop-filter: blur(12px) saturate(130%); backdrop-filter: blur(12px) saturate(130%); }
 .split, fieldset, .drop { box-shadow: inset 0 1px 0 var(--rim-top), inset 0 0 0 1px var(--rim-hair), inset 0 -1px 0 var(--rim-bottom), var(--glass-shadow); }
 @media (prefers-reduced-transparency: reduce) {
-  .drop, fieldset, .split, .stem, .candidates li, button, .button, .error { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in srgb, var(--bg) 88%, var(--text)); }
+  .drop, fieldset, .split, #wave { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in srgb, var(--bg) 88%, var(--text)); }
 }
 main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
 h1 { margin: 0; font-size: 26px; }
@@ -93,12 +74,12 @@ h1 { margin: 0; font-size: 26px; }
 
 .file-line { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
 .file-line #fileName { font-weight: 600; word-break: break-all; }
-.link, button.link { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.link, button.link { box-shadow: none; }
 .link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; margin-left: auto; font: inherit; }
 
 canvas { display: block; width: 100%; height: 132px; border: 1px solid var(--border); border-radius: 18px; cursor: crosshair; touch-action: none; }
 /* la timeline est une vitre sombre discrète ; tout le dessin est fait dans le canvas (js/waveform.js) */
-#wave { background-color: rgba(255,255,255,.035); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+#wave { background-color: rgba(255,255,255,.035);
   box-shadow: inset 0 1px 0 var(--rim-top), inset 0 0 0 1px var(--rim-hair), var(--glass-shadow); }
 
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
@@ -106,11 +87,9 @@ canvas { display: block; width: 100%; height: 132px; border: 1px solid var(--bor
 button, .button { font: inherit; color: var(--text); background-color: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 9999px; cursor: pointer; text-decoration: none; display: inline-block; transition: transform .18s cubic-bezier(.16,1,.3,1), border-color .15s; }
 button:hover, .button:hover { border-color: var(--accent); transform: translateY(-1px); }
 button.link, button.ghost, .tab { transition: none; }
-button.ghost { background-color: transparent; box-shadow: none; background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 6px 12px; font-size: 13px; }
+button.ghost { background-color: transparent; box-shadow: none; background-image: none; padding: 6px 12px; font-size: 13px; }
 button.active { border-color: var(--accent); background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
 
-/* verre imbriqué : pas de flou propre (il n'y verrait que la vitre du dessous) */
-.split button, fieldset button { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* bouton principal : verre teinté, pas d'aplat de couleur */
 .primary { background-color: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, transparent); font-weight: 600; }
 .primary:hover { background-color: color-mix(in srgb, var(--accent) 32%, transparent); }
@@ -173,3 +152,5 @@ progress { width: 100%; height: 6px; accent-color: var(--accent); }
 #result { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 #result audio { flex: 1; min-width: 240px; }
 footer { margin-top: 32px; font-size: 13px; }
+.bgswitch label.inline input { width: auto; }
+.bgswitch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -13,6 +13,7 @@
 <script>try { document.documentElement.dataset.bg = localStorage.getItem('bg') || 'halos'; } catch { document.documentElement.dataset.bg = 'halos'; }</script>
 </head>
 <body>
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
 <main>
   <header>
     <h1>♫ Looper Music</h1>
@@ -163,6 +164,8 @@
       <button type="button" class="ghost" data-bg="halos">Halos</button>
       <button type="button" class="ghost" data-bg="lines">Traits</button>
       <button type="button" class="ghost" data-bg="plain">Uni</button>
+      <label class="inline" title="Déforme le fond derrière les grands panneaux. Joli, mais plus gourmand en calcul."><input type="checkbox" id="refract"> Réfraction du verre</label>
+      <span id="slowNote" hidden>Fond figé : cet appareil a du mal à suivre.</span>
     </p>
     <p class="muted">Encodeur MP3 : <a href="https://lame.sourceforge.io/">LAME</a> via lamejs (LGPL). <span id="offline"></span></p>
   </footer>

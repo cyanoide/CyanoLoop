@@ -413,10 +413,41 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
 }
 
 // Réfraction du verre (Chromium seulement) : chargée après le reste, l'appli marche sans.
-window.addEventListener('load', () => {
-  import('./legible.js').then((m) => m.initLegible()).catch(() => {});
-  import('./glass.js').then((m) => m.initGlass()).catch(() => {});
-});
+// Option de réfraction (Chromium seulement, désactivée par défaut : c'est le réglage le plus coûteux).
+{
+  const box = $('refract');
+  const chromium = !!navigator.userAgentData?.brands?.some((b) => /Chromium/.test(b.brand));
+  const set = (on) => import('./glass.js').then((m) => (on ? m.enableGlass() : m.disableGlass())).catch(() => {});
+  if (!chromium) box.closest('label').hidden = true;
+  else {
+    try { box.checked = localStorage.getItem('glass') === '1'; } catch {}
+    box.addEventListener('change', () => {
+      try { localStorage.setItem('glass', box.checked ? '1' : '0'); } catch {}
+      set(box.checked);
+    });
+    if (box.checked) window.addEventListener('load', () => set(true));
+  }
+
+  // Garde-fou : si la page est trop lente, on fige le fond (et on coupe la réfraction) plutôt que de ramer.
+  const measure = () => new Promise((res) => {
+    let f = 0; const t0 = performance.now();
+    const tick = () => { f++; const dt = performance.now() - t0; if (dt < 1500) requestAnimationFrame(tick); else res(f / (dt / 1000)); };
+    requestAnimationFrame(tick);
+  });
+  window.addEventListener('load', async () => {
+    await new Promise((r) => setTimeout(r, 2500));
+    let low = 0;
+    for (let i = 0; i < 3 && low < 2; i++) {
+      if (document.hidden) { await new Promise((r) => setTimeout(r, 1500)); continue; }
+      if (await measure() < 24) low++;
+    }
+    if (low >= 2) {
+      document.documentElement.classList.add('slow');
+      box.checked = false; set(false);
+      $('slowNote').hidden = false;
+    }
+  });
+}
 
 // Choix du fond (halos / traits / uni), mémorisé. L'attribut est posé tôt par un petit script dans index.html.
 {

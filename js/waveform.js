@@ -24,6 +24,7 @@ export class Waveform {
     this.playhead = null;
     this.seek = 0;
     this.drag = null;
+    this.rev = 0; // change quand l'audio change : invalide le calque en cache
 
     new ResizeObserver(() => this.resize()).observe(canvas);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
@@ -35,6 +36,7 @@ export class Waveform {
 
   setAudio(channels, sampleRate) {
     this.channels = channels;
+    this.rev++;
     this.sr = sampleRate;
     this.duration = channels[0].length / sampleRate;
     this.peaks = buildPeaks(channels, BLOCK);
@@ -135,14 +137,13 @@ export class Waveform {
     return steps.find((s) => s >= target) || 600;
   }
 
-  draw() {
-    const g = this.g;
-    const W = this.canvas.width, H = this.canvas.height;
-    if (!W || !H) return;
+  /** Dessin complet (règle, onde, boucle, poignées) : fait une seule fois, puis réutilisé tant que rien ne change. */
+  renderStatic(g, W, H) {
     const dpr = this.dpr || 1;
     const css = getComputedStyle(this.canvas);
     const col = (n, f) => css.getPropertyValue(n).trim() || f;
     g.clearRect(0, 0, W, H); // le fond (verre) est fait par le CSS
+    this.markColors = { seek: col('--seek', 'rgba(255,255,255,.45)'), play: col('--playhead', '#fff') };
     if (!this.channels) return;
 
     const top = 30 * dpr, bottom = H - 10 * dpr, mid = (top + bottom) / 2, amp = ((bottom - top) / 2) * 0.92;
@@ -220,7 +221,25 @@ export class Waveform {
     };
     handle(sx, 'début', 'left');
     handle(ex, 'fin', 'right');
+  }
 
+  /** Image affichée : le calque statique (mis en cache) + la tête de lecture, seule partie qui bouge pendant l'écoute. */
+  draw() {
+    const g = this.g;
+    const W = this.canvas.width, H = this.canvas.height;
+    if (!W || !H) return;
+    const dpr = this.dpr || 1;
+    const key = `${W}|${H}|${this.rev}|${this.v0}|${this.v1}|${this.loop.start}|${this.loop.end}`;
+    if (!this.layer || key !== this.layerKey) {
+      this.layer ||= document.createElement('canvas');
+      if (this.layer.width !== W || this.layer.height !== H) { this.layer.width = W; this.layer.height = H; }
+      this.renderStatic(this.layer.getContext('2d'), W, H);
+      this.layerKey = key;
+    }
+    g.clearRect(0, 0, W, H);
+    g.drawImage(this.layer, 0, 0);
+    if (!this.channels) return;
+    const top = 30 * dpr;
     // tête de lecture / position de clic
     const mark = (t, color, w) => {
       if (t == null) return;
@@ -229,7 +248,7 @@ export class Waveform {
       g.strokeStyle = color; g.lineWidth = w * dpr;
       g.beginPath(); g.moveTo(x, top - 6 * dpr); g.lineTo(x, H); g.stroke();
     };
-    if (this.playhead == null) mark(this.seek, col('--seek', 'rgba(255,255,255,.45)'), 1);
-    else mark(this.playhead, col('--playhead', '#fff'), 1.5);
+    if (this.playhead == null) mark(this.seek, this.markColors.seek, 1);
+    else mark(this.playhead, this.markColors.play, 1.5);
   }
 }
