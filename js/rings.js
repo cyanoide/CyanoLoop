@@ -1,5 +1,5 @@
-// Fond « Traits 2 » : des familles d'anneaux concentriques aux contours organiques (comme des courbes de niveau),
-// tirées au hasard à chaque génération. Dessinées une fois en SVG ; seule la rotation lente est animée (par le GPU).
+// Fond « Traits 2 » : un seul motif géant d'anneaux concentriques aux contours organiques (comme des courbes de niveau),
+// aux couleurs néon tirées au hasard à chaque génération. Dessiné une fois en SVG ; seule la rotation très lente est animée (par le GPU).
 const NS = 'http://www.w3.org/2000/svg';
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -16,45 +16,46 @@ function ringPath(R, harmonics, drift, cx, cy, steps = 120) {
   return d + 'Z';
 }
 
-function family(index) {
+const NEON = ['#ff2bd6', '#00f0ff', '#b6ff00', '#ff3d81', '#ffe600', '#7c3aff', '#00ffa3'];
+
+/** Une seule famille, géante : on ne voit que quelques arcs, comme si on était dans une des parties d'un immense motif. */
+function family() {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 1000 1000');
   svg.setAttribute('aria-hidden', 'true');
-  const size = rand(70, 105); // vmax
-  // trois zones de l'écran (haut-gauche, droite, bas) pour que les familles ne s'empilent pas ; position = centre de la famille
-  const zones = [[[5, 35], [5, 35]], [[60, 95], [15, 55]], [[20, 70], [65, 100]]];
-  const [[x0, x1], [y0, y1]] = zones[index % zones.length];
-  svg.style.cssText = `width:${size}vmax;height:${size}vmax;left:calc(${rand(x0, x1).toFixed(0)}% - ${(size / 2).toFixed(0)}vmax);top:calc(${rand(y0, y1).toFixed(0)}% - ${(size / 2).toFixed(0)}vmax);` +
-    `animation-duration:${rand(160, 300).toFixed(0)}s;animation-direction:${index % 2 ? 'reverse' : 'normal'};`;
-  const gid = `rg${index}`;
+  const size = rand(165, 190); // vmax : plus grand que l'écran, mais pas au point de saturer la mémoire graphique
+  // centre du motif près d'un bord, parfois hors écran : l'écran en montre une portion d'anneaux larges
+  const side = Math.random();
+  const cx = side < 0.5 ? rand(-15, 35) : rand(65, 115), cy = Math.random() < 0.5 ? rand(-15, 35) : rand(65, 115);
+  svg.style.cssText = `width:${size}vmax;height:${size}vmax;left:calc(${cx.toFixed(0)}% - ${(size / 2).toFixed(0)}vmax);top:calc(${cy.toFixed(0)}% - ${(size / 2).toFixed(0)}vmax);` +
+    `animation-duration:${rand(420, 700).toFixed(0)}s;animation-direction:${Math.random() < 0.5 ? 'reverse' : 'normal'};`;
+
   const defs = document.createElementNS(NS, 'defs');
   const grad = document.createElementNS(NS, 'linearGradient');
-  grad.setAttribute('id', gid); grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0'); grad.setAttribute('x2', '1'); grad.setAttribute('y2', '1');
-  const palettes = [['#5ee7ff', '#7aa8ff'], ['#a78bfa', '#e879f9'], ['#7aa8ff', '#a78bfa'], ['#5ee7ff', '#e879f9']];
-  const [c1, c2] = palettes[Math.floor(Math.random() * palettes.length)];
-  for (const [o, c] of [[0, c1], [1, c2]]) {
-    const s = document.createElementNS(NS, 'stop'); s.setAttribute('offset', o); s.setAttribute('stop-color', c); grad.append(s);
-  }
+  grad.setAttribute('id', 'rg'); grad.setAttribute('x1', '0'); grad.setAttribute('y1', '0'); grad.setAttribute('x2', '1'); grad.setAttribute('y2', '1');
+  const pick = [...NEON].sort(() => Math.random() - 0.5).slice(0, 3);
+  pick.forEach((c, k) => { const st = document.createElementNS(NS, 'stop'); st.setAttribute('offset', k / 2); st.setAttribute('stop-color', c); grad.append(st); });
   defs.append(grad); svg.append(defs);
 
-  const harmonics = [2, 3, 4, 5].slice(0, Math.floor(rand(2, 4.99))).map((n) => ({ n, amp: rand(0.025, 0.11) / (n * 0.6), phase: rand(0, 6.283) }));
-  const rings = Math.floor(rand(14, 24));
-  const gap = rand(14, 22), start = rand(30, 90), cx = 500 + rand(-40, 40), cy = 500 + rand(-40, 40);
+  const harmonics = [2, 3, 4, 5].slice(0, Math.floor(rand(3, 4.99))).map((n) => ({ n, amp: rand(0.04, 0.12) / (n * 0.55), phase: rand(0, 6.283) }));
+  const rings = Math.floor(rand(34, 46)), gap = rand(8.5, 11.5), start = rand(20, 60);
+  const mid = 500 + rand(-30, 30), mid2 = 500 + rand(-30, 30);
   for (let i = 0; i < rings; i++) {
-    const p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', ringPath(start + i * gap, harmonics, i * rand(0.12, 0.2), cx, cy));
-    p.setAttribute('fill', 'none');
-    p.setAttribute('stroke', `url(#${gid})`);
-    p.setAttribute('stroke-width', '1.2');
-    p.setAttribute('vector-effect', 'non-scaling-stroke');
-    p.setAttribute('opacity', (0.62 * (1 - i / (rings * 1.05))).toFixed(2)); // les anneaux s'estompent vers l'extérieur
-    svg.append(p);
+    const d = ringPath(start + i * gap, harmonics, i * rand(0.1, 0.16), mid, mid2);
+    const op = (0.95 - 0.55 * (i / rings)).toFixed(2); // les anneaux s'estompent doucement vers l'extérieur
+    for (const [w, o] of [[5, 0.16], [1.5, 1]]) { // un trait large et pâle sous le trait fin : lueur néon sans filtre coûteux
+      const p = document.createElementNS(NS, 'path');
+      p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'url(#rg)');
+      p.setAttribute('stroke-width', w); p.setAttribute('vector-effect', 'non-scaling-stroke');
+      p.setAttribute('opacity', (op * o).toFixed(2));
+      svg.append(p);
+    }
   }
   return svg;
 }
 
-/** (Re)génère le fond : 3 familles d'anneaux au hasard. Appeler à nouveau donne de nouvelles formes. */
+/** (Re)génère le fond : un seul motif géant, tiré au hasard. Appeler à nouveau donne une nouvelle forme et de nouvelles couleurs. */
 export function buildRings(host = document.querySelector('#bg .rings')) {
   if (!host) return;
-  host.replaceChildren(...[0, 1, 2].map(family));
+  host.replaceChildren(family());
 }
