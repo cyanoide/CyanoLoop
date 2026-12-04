@@ -41,12 +41,18 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 @keyframes slide { to { transform: translate3d(14vw, 0, 0); } }
 html[data-bg="lines"] #bg b { display: block; }
 html[data-bg="lines"] #bg i { opacity: .45; }
+/* traits 2 : familles d'anneaux organiques (js/rings.js), qui tournent très lentement */
+#bg .rings { display: none; position: absolute; inset: 0; }
+#bg .rings svg { position: absolute; overflow: visible; will-change: transform; animation: spin linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+html[data-bg="rings"] #bg .rings { display: block; }
+html[data-bg="rings"] #bg i { opacity: .55; }
 html[data-bg="plain"] #bg i, html[data-bg="plain"] #bg b { display: none; }
 html[data-bg="plain"] #bg { background: radial-gradient(120% 80% at 50% -10%, #141830, var(--bg) 60%); }
 body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-@media (prefers-reduced-motion: reduce) { #bg i, #bg b { animation: none; } }
-html.slow #bg i, html.slow #bg b { animation: none; }
+@media (prefers-reduced-motion: reduce) { #bg i, #bg b, #bg .rings svg { animation: none; } }
+html.slow #bg i, html.slow #bg b, html.slow #bg .rings svg { animation: none; }
 
 .bgswitch button { padding: 3px 12px; font-size: 12.5px; }
 .bgswitch button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); background-color: color-mix(in srgb, var(--accent) 22%, transparent); }

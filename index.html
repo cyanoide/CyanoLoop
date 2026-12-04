@@ -13,7 +13,7 @@
 <script>try { document.documentElement.dataset.bg = localStorage.getItem('bg') || 'halos'; } catch { document.documentElement.dataset.bg = 'halos'; }</script>
 </head>
 <body>
-<div id="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+<div id="bg" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><div class="rings"></div></div>
 <main>
   <header>
     <h1>♫ Looper Music</h1>
@@ -163,6 +163,7 @@
     <p class="muted bgswitch" role="group" aria-label="Fond de la page">Fond :
       <button type="button" class="ghost" data-bg="halos">Halos</button>
       <button type="button" class="ghost" data-bg="lines">Traits</button>
+      <button type="button" class="ghost" data-bg="rings" title="Anneaux organiques tirés au hasard : cliquez à nouveau pour une nouvelle forme">Traits 2</button>
       <button type="button" class="ghost" data-bg="plain">Uni</button>
       <label class="inline" title="Déforme le fond derrière les grands panneaux. Joli, mais plus gourmand en calcul."><input type="checkbox" id="refract"> Réfraction du verre</label>
       <span id="slowNote" hidden>Fond figé : cet appareil a du mal à suivre.</span>
