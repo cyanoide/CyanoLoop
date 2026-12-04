@@ -467,4 +467,26 @@ if ('serviceWorker' in navigator && (!isLocal || new URLSearchParams(location.se
   });
   sync();
   rings(false);
+
+  // Fond « Uni » : couleur au choix. On la ramène à une luminosité sombre pour que le texte reste lisible quoi qu'on choisisse.
+  const pick = $('plainColor');
+  const hsl = (hex) => {
+    const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    let h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [((h * 60) + 360) % 360, sat, l];
+  };
+  const applyColor = (hex) => {
+    const [h, sat] = hsl(hex), root = document.documentElement.style;
+    const c = (l) => `hsl(${h.toFixed(0)} ${(Math.min(1, sat) * 100).toFixed(0)}% ${(l * 100).toFixed(0)}%)`;
+    root.setProperty('--plain', c(0.2)); root.setProperty('--plain-hi', c(0.3)); root.setProperty('--plain-lo', c(0.08));
+  };
+  try { pick.value = localStorage.getItem('plainColor') || pick.value; } catch {}
+  applyColor(pick.value);
+  pick.addEventListener('input', () => { applyColor(pick.value); try { localStorage.setItem('plainColor', pick.value); } catch {} });
+  const showPick = () => { pick.hidden = document.documentElement.dataset.bg !== 'plain'; };
+  for (const b of buttons) b.addEventListener('click', showPick);
+  showPick();
 }
